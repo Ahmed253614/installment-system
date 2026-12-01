@@ -1,0 +1,261 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نظام إدارة الأقساط</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4f8;color:#202b3c;font-family:Tahoma,Arial}
+header{background:#142d4e;color:white;padding:22px;text-align:center}
+header h2{margin:0 0 8px}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:#fff;justify-content:center}
+button{border:0;border-radius:7px;padding:11px 17px;background:#176b87;color:white;cursor:pointer;font-weight:bold}
+button:hover{opacity:.85}
+main{max-width:1150px;margin:auto;padding:16px}
+section{display:none;background:white;padding:18px;border-radius:12px;margin-bottom:15px}
+section.active{display:block}
+h3{color:#176b87;margin-top:0}
+input,select{padding:11px;border:1px solid #ccd4df;border-radius:7px;width:100%;margin:5px 0 12px;font-family:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.stat{background:#eaf3f8;padding:18px;border-radius:10px;text-align:center}
+.stat b{display:block;font-size:23px;color:#176b87;margin-top:8px}
+table{width:100%;border-collapse:collapse;margin-top:12px;min-width:650px}
+th,td{padding:10px;border:1px solid #dce2e9;text-align:center}
+th{background:#173d5c;color:white}
+.tablewrap{overflow-x:auto}
+.danger{background:#b63838}
+.green{background:#23834f}
+.small{padding:6px 10px;font-size:12px}
+footer{text-align:center;padding:20px;color:#777}
+@media(max-width:600px){main{padding:8px}section{padding:12px}}
+@media print{header,nav,button,.no-print{display:none!important}section{display:none!important}section.printarea{display:block!important}body{background:white}}
+</style>
+</head>
+<body>
+<header>
+<h2>نظام إدارة الأقساط</h2>
+نظام محاسبي لإدارة الزبائن والمدفوعات
+</header>
+<nav>
+<button onclick="show('home')">الرئيسية</button>
+<button onclick="show('contracts')">العقود والزبائن</button>
+<button onclick="show('payments')">تسجيل دفعة</button>
+<button onclick="show('statement')">كشف الحساب</button>
+<button onclick="show('backup')">النسخ الاحتياطي</button>
+</nav>
+<main>
+
+<section id="home" class="active">
+<h3>لوحة التحكم</h3>
+<div class="grid">
+<div class="stat">عدد العقود<b id="count">0</b></div>
+<div class="stat">إجمالي المبيعات<b id="sales">0</b></div>
+<div class="stat">إجمالي المقبوضات<b id="received">0</b></div>
+<div class="stat">إجمالي المتبقي<b id="remaining">0</b></div>
+</div>
+<h3>آخر المدفوعات</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>الزبون</th><th>التاريخ</th><th>المبلغ</th></tr></thead>
+<tbody id="recent"></tbody>
+</table></div>
+</section>
+
+<section id="contracts">
+<h3>إضافة عقد جديد</h3>
+<div class="grid">
+<div>اسم الزبون<input id="name" placeholder="اسم الزبون"></div>
+<div>رقم الهاتف<input id="phone" placeholder="رقم الهاتف"></div>
+<div>المادة<input id="item" placeholder="نوع المادة"></div>
+<div>سعر الشراء<input id="cost" type="number" min="0"></div>
+<div>نسبة الفائدة %<input id="interest" type="number" min="0" value="0"></div>
+<div>المقدمة<input id="down" type="number" min="0" value="0"></div>
+<div>عدد الأقساط<input id="months" type="number" min="1" value="12"></div>
+<div>تاريخ الشراء<input id="date" type="date"></div>
+</div>
+<button onclick="addContract()">حفظ العقد</button>
+<h3>قائمة العقود</h3>
+<input id="search" placeholder="ابحث باسم الزبون أو رقم العقد" oninput="render()">
+<div class="tablewrap"><table>
+<thead><tr><th>رقم العقد</th><th>الزبون</th><th>المادة</th><th>السعر النهائي</th><th>المقدمة</th><th>المتبقي</th><th>إجراء</th></tr></thead>
+<tbody id="contractRows"></tbody>
+</table></div>
+</section>
+
+<section id="payments">
+<h3>تسجيل دفعة جديدة</h3>
+<label>اختيار العقد</label>
+<select id="payContract"></select>
+<label>تاريخ التسديد</label>
+<input id="payDate" type="date">
+<label>المبلغ المدفوع</label>
+<input id="amount" type="number" min="0">
+<label>ملاحظات</label>
+<input id="notes" placeholder="ملاحظات">
+<button onclick="addPayment()">حفظ الدفعة</button>
+<h3>سجل المدفوعات</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>الزبون</th><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th></tr></thead>
+<tbody id="paymentRows"></tbody>
+</table></div>
+</section>
+
+<section id="statement">
+<h3>كشف حساب الزبون</h3>
+<select id="statementContract" onchange="statement()"></select>
+<div id="statementResult"></div>
+</section>
+
+<section id="backup">
+<h3>النسخ الاحتياطي</h3>
+<p>احتفظ بنسخة من بياناتك بشكل دوري في مكان آمن.</p>
+<button onclick="backup()">تنزيل نسخة احتياطية</button>
+<hr>
+<label>استعادة نسخة سابقة</label>
+<input type="file" id="restoreFile" accept=".json">
+<button onclick="restore()">استعادة البيانات</button>
+</section>
+
+<section id="receipt" class="printarea">
+<div id="receiptContent"></div>
+<button onclick="window.print()">طباعة سند القبض</button>
+</section>
+</main>
+<footer>نظام إدارة الأقساط © 2027</footer>
+
+<script>
+const KEY='installment_system_data_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"contracts":[],"payments":[]}');
+const money=n=>Number(n||0).toLocaleString('en-US');
+const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+const get=id=>document.getElementById(id);
+const contract=id=>db.contracts.find(c=>c.id===id);
+const paid=id=>db.payments.filter(p=>p.contractId===id).reduce((s,p)=>s+p.amount,0);
+const remaining=c=>Math.max(0,c.total-c.down-paid(c.id));
+
+function show(id){
+document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+get(id).classList.add('active');
+render();
+}
+function addContract(){
+let name=get('name').value.trim(),cost=+get('cost').value;
+let down=+get('down').value,months=+get('months').value;
+if(!name||cost<=0||months<1||down<0||down>cost){alert('يرجى إدخال بيانات صحيحة');return}
+let interest=+get('interest').value||0;
+let total=cost*(1+interest/100);
+let c={id:Date.now().toString(),name,phone:get('phone').value,
+item:get('item').value,cost,interest,total,down,months,
+date:get('date').value};
+db.contracts.push(c);save();
+['name','phone','item','cost','interest','down','date'].forEach(id=>get(id).value='');
+get('months').value=12;
+alert('تم حفظ العقد بنجاح');
+render();
+}
+function addPayment(){
+let id=get('payContract').value,c=contract(id);
+let amount=+get('amount').value;
+if(!c||amount<=0){alert('اختر عقداً وأدخل مبلغاً صحيحاً');return}
+if(amount>remaining(c)){alert('المبلغ أكبر من المتبقي على العقد');return}
+let p={id:Date.now().toString(),contractId:id,
+date:get('payDate').value||new Date().toISOString().slice(0,10),
+amount,notes:get('notes').value};
+db.payments.push(p);save();
+get('amount').value='';get('notes').value='';
+alert('تم تسجيل الدفعة');
+render();show('payments');
+}
+function render(){
+let q=(get('search')?.value||'').toLowerCase();
+get('contractRows').innerHTML=db.contracts.filter(c=>
+(c.name+' '+c.id).toLowerCase().includes(q)).map(c=>
+`<tr><td>${c.id.slice(-6)}</td><td>${esc(c.name)}</td>
+<td>${esc(c.item)}</td><td>${money(c.total)}</td>
+<td>${money(c.down)}</td><td>${money(remaining(c))}</td>
+<td><button class="small" onclick="printReceipt('${c.id}')">سند</button>
+<button class="small danger" onclick="del('${c.id}')">حذف</button></td></tr>`).join('');
+let opts=db.contracts.map(c=>`<option value="${c.id}">${esc(c.name)} - ${c.id.slice(-6)}</option>`).join('');
+['payContract','statementContract'].forEach(id=>{
+let old=get(id).value;get(id).innerHTML=opts;
+if(contract(old))get(id).value=old;
+});
+get('paymentRows').innerHTML=db.payments.slice().reverse().map(p=>{
+let c=contract(p.contractId);
+return `<tr><td>${esc(c?.name||'')}</td><td>${p.date}</td><td>${money(p.amount)}</td><td>${esc(p.notes)}</td></tr>`;
+}).join('');
+get('count').textContent=db.contracts.length;
+get('sales').textContent=money(db.contracts.reduce((s,c)=>s+c.total,0));
+get('received').textContent=money(db.contracts.reduce((s,c)=>s+c.down+paid(c.id),0));
+get('remaining').textContent=money(db.contracts.reduce((s,c)=>s+remaining(c),0));
+get('recent').innerHTML=db.payments.slice(-5).reverse().map(p=>
+`<tr><td>${esc(contract(p.contractId)?.name||'')}</td><td>${p.date}</td><td>${money(p.amount)}</td></tr>`).join('');
+}
+function statement(){
+let c=contract(get('statementContract').value);
+if(!c){get('statementResult').innerHTML='';return}
+let ps=db.payments.filter(p=>p.contractId===c.id);
+get('statementResult').innerHTML=`
+<h3>بيانات الزبون</h3>
+<p>الاسم: ${esc(c.name)} | الهاتف: ${esc(c.phone)}</p>
+<p>المادة: ${esc(c.item)} | تاريخ الشراء: ${c.date}</p>
+<p>السعر النهائي: ${money(c.total)} | المقدمة: ${money(c.down)}</p>
+<p>إجمالي المدفوع: ${money(c.down+paid(c.id))}</p>
+<p>المتبقي: <b>${money(remaining(c))}</b></p>
+<p>نسبة التسديد: ${((c.total-remaining(c))/c.total*100).toFixed(1)}%</p>
+<h3>تفاصيل الدفعات</h3>
+<div class="tablewrap"><table><tr><th>التسلسل</th><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th></tr>
+${ps.map((p,i)=>`<tr><td>${i+1}</td><td>${p.date}</td><td>${money(p.amount)}</td><td>${esc(p.notes)}</td></tr>`).join('')}
+</table></div>
+<button onclick="window.print()">طباعة الكشف</button>`;
+}
+function del(id){
+if(!confirm('هل تريد حذف العقد وجميع دفعاته؟'))return;
+db.contracts=db.contracts.filter(c=>c.id!==id);
+db.payments=db.payments.filter(p=>p.contractId!==id);
+save();render();
+}
+function printReceipt(id){
+let c=contract(id);if(!c)return;
+let p=db.payments.filter(x=>x.contractId===id).slice(-1)[0];
+if(!p){alert('لا توجد دفعة لهذا العقد');return}
+get('receiptContent').innerHTML=`
+<h2 style="text-align:center">سند قبض</h2>
+<hr><p>رقم السند: ${p.id.slice(-7)}</p>
+<p>اسم الزبون: ${esc(c.name)}</p>
+<p>المادة: ${esc(c.item)}</p>
+<p>تاريخ القبض: ${p.date}</p>
+<h2>المبلغ المقبوض: ${money(p.amount)}</h2>
+<p>المتبقي: ${money(remaining(c))}</p>
+<p>التوقيع: ______________</p>`;
+show('receipt');
+}
+function backup(){
+let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+let a=document.createElement('a');
+a.href=URL.createObjectURL(blob);a.download='نسخة-نظام-الاقساط.json';a.click();
+URL.revokeObjectURL(a.href);
+}
+function restore(){
+let f=get('restoreFile').files[0];if(!f)return alert('اختر ملف النسخة الاحتياطية');
+let r=new FileReader();
+r.onload=()=>{
+try{
+let d=JSON.parse(r.result);
+if(!Array.isArray(d.contracts)||!Array.isArray(d.payments))throw Error();
+if(!confirm('سيتم استبدال البيانات الحالية. هل توافق؟'))return;
+db=d;save();render();alert('تمت الاستعادة');
+}catch(e){alert('ملف النسخة غير صالح')}
+};
+r.readAsText(f);
+}
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+}
+get('date').value=new Date().toISOString().slice(0,10);
+get('payDate').value=new Date().toISOString().slice(0,10);
+render();
+</script>
+</body>
+</html>
